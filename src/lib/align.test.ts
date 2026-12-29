@@ -32,6 +32,8 @@ describe('alignTexts', () => {
     expect(result.stats.pdfTokens).toBe(5)
     expect(result.stats.xmlMatchedRatio).toBe(1)
     expect(result.stats.pdfMatchedRatio).toBe(0.8)
+    expect(result.pdfTokenKinds).toEqual(['equal', 'equal', 'equal', 'equal', 'mismatch'])
+    expect(result.xmlTokenKinds).toEqual(['equal', 'equal', 'equal', 'equal'])
   })
 
   it('handles empty input', () => {

@@ -25,3 +25,6 @@ alignment tests. `pnpm build` writes the static app to `dist/`.
 - A word-level diff aligns the streams. Equal runs shorter than the configured
   minimum are folded into the surrounding mismatch, so small accidental matches
   inside a formula do not break the surrounding text into noise.
+- The left pane renders the PDF pages with pdf.js and overlays matched and
+  mismatched token highlights. The right pane renders the XML text with the same
+  colors. PDF pages render lazily as they enter the scroll area.

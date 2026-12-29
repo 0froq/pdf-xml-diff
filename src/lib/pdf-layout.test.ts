@@ -41,21 +41,21 @@ describe('filterRepeatedLines', () => {
   it('removes repeated headers and page numbers', () => {
     const pages = [
       [
-        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false },
-        { text: 'Body one', y: 700, height: 10, paragraphBreak: false },
+        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false, runs: [] },
+        { text: 'Body one', y: 700, height: 10, paragraphBreak: false, runs: [] },
       ],
       [
-        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false },
-        { text: '2 of 2', y: 790, height: 10, paragraphBreak: false },
-        { text: 'Body two', y: 700, height: 10, paragraphBreak: false },
+        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false, runs: [] },
+        { text: '2 of 2', y: 790, height: 10, paragraphBreak: false, runs: [] },
+        { text: 'Body two', y: 700, height: 10, paragraphBreak: false, runs: [] },
       ],
       [
-        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false },
-        { text: 'Body three', y: 700, height: 10, paragraphBreak: false },
+        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false, runs: [] },
+        { text: 'Body three', y: 700, height: 10, paragraphBreak: false, runs: [] },
       ],
       [
-        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false },
-        { text: 'Body four', y: 700, height: 10, paragraphBreak: false },
+        { text: 'Journal header', y: 800, height: 10, paragraphBreak: false, runs: [] },
+        { text: 'Body four', y: 700, height: 10, paragraphBreak: false, runs: [] },
       ],
     ]
     const filtered = filterRepeatedLines(pages)

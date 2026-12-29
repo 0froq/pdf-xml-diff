@@ -1,6 +1,7 @@
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { buildPdfText, type PdfTextItem } from './pdf-layout.ts'
+import { buildPdfTextDocument, type PdfTextItem, type PdfTextRun } from './pdf-layout.ts'
 
 GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -12,7 +13,15 @@ interface TextContentItemLike {
   hasEOL?: boolean
 }
 
-export async function extractPdfText(data: ArrayBuffer | Uint8Array): Promise<string> {
+export interface LoadedPdf {
+  document: PDFDocumentProxy
+  loadingTask: PDFDocumentLoadingTask
+  pageCount: number
+  text: string
+  runs: PdfTextRun[]
+}
+
+export async function loadPdf(data: ArrayBuffer | Uint8Array): Promise<LoadedPdf> {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
   const loadingTask = getDocument({ data: bytes, useSystemFonts: true })
   const document = await loadingTask.promise
@@ -37,9 +46,21 @@ export async function extractPdfText(data: ArrayBuffer | Uint8Array): Promise<st
       pages.push(items)
       page.cleanup()
     }
-  } finally {
+  } catch (error) {
     await loadingTask.destroy()
+    throw error
   }
 
-  return buildPdfText(pages)
+  const documentText = buildPdfTextDocument(pages)
+  return {
+    document,
+    loadingTask,
+    pageCount: document.numPages,
+    text: documentText.text,
+    runs: documentText.runs,
+  }
+}
+
+export async function destroyPdf(loaded: LoadedPdf): Promise<void> {
+  await loaded.loadingTask.destroy()
 }

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Alert, Badge, Checkbox, EmptyState, FileUpload, Slider, Spinner } from '@froq/ui'
-import DiffBlocks from './components/DiffBlocks.vue'
+import PdfViewer from './components/PdfViewer.vue'
+import XmlTextPane from './components/XmlTextPane.vue'
 import { alignTexts, type AlignResult } from './lib/align.ts'
-import { extractPdfText } from './lib/pdf.ts'
+import { buildPdfHighlights } from './lib/pdf-highlights.ts'
+import { destroyPdf, loadPdf, type LoadedPdf } from './lib/pdf.ts'
 import { extractXmlText } from './lib/xml.ts'
 
 const pdfFile = ref<File | null>(null)
@@ -13,6 +16,9 @@ const error = ref('')
 const result = ref<AlignResult | null>(null)
 const xmlText = ref('')
 const pdfText = ref('')
+const pdfLoaded = shallowRef<LoadedPdf | null>(null)
+const pdfDocument = shallowRef<PDFDocumentProxy | null>(null)
+const pdfRevision = ref(0)
 const showMismatchRed = ref(true)
 const onlyDifferences = ref(false)
 const minEqualTokens = ref(3)
@@ -21,12 +27,27 @@ let runId = 0
 
 const numberFormat = new Intl.NumberFormat('zh-CN')
 
+const pdfHighlights = computed(() => {
+  const loaded = pdfLoaded.value
+  const aligned = result.value
+  if (!loaded || !aligned) return []
+  return buildPdfHighlights(loaded.text, loaded.runs, aligned.pdfTokenKinds)
+})
+
 function formatNumber(value: number): string {
   return numberFormat.format(value)
 }
 
 function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`
+}
+
+async function clearPdf(): Promise<void> {
+  const loaded = pdfLoaded.value
+  pdfLoaded.value = null
+  pdfDocument.value = null
+  await nextTick()
+  if (loaded) await destroyPdf(loaded).catch(() => undefined)
 }
 
 function onPdfChange(files: File[]): void {
@@ -52,6 +73,7 @@ async function run(): Promise<void> {
   const xml = xmlFile.value
 
   if (!pdf || !xml) {
+    await clearPdf()
     result.value = null
     loading.value = false
     error.value = ''
@@ -67,23 +89,37 @@ async function run(): Promise<void> {
     if (id !== runId) return
 
     const extractedXml = extractXmlText(xmlSource)
-    const extractedPdf = await extractPdfText(pdfBuffer)
-    if (id !== runId) return
+    const loaded = await loadPdf(pdfBuffer)
+    if (id !== runId) {
+      await destroyPdf(loaded)
+      return
+    }
 
-    const aligned = alignTexts(extractedXml, extractedPdf, {
+    const aligned = alignTexts(extractedXml, loaded.text, {
       minEqualTokens: minEqualTokens.value,
     })
     if (aligned.stats.xmlTokens === 0 && aligned.stats.pdfTokens === 0) {
+      await destroyPdf(loaded)
       throw new Error('两个文件里都没有可比较的文本')
     }
 
+    const previous = pdfLoaded.value
     xmlText.value = extractedXml
-    pdfText.value = extractedPdf
+    pdfText.value = loaded.text
     result.value = aligned
+    pdfLoaded.value = loaded
+    pdfDocument.value = loaded.document
+    pdfRevision.value += 1
+
+    await nextTick()
+    if (previous && previous !== loaded) {
+      await destroyPdf(previous).catch(() => undefined)
+    }
   } catch (cause) {
     if (id !== runId) return
     result.value = null
     error.value = cause instanceof Error ? cause.message : String(cause)
+    await clearPdf()
   } finally {
     if (id === runId) loading.value = false
   }
@@ -91,6 +127,14 @@ async function run(): Promise<void> {
 
 watch(minEqualTokens, () => {
   recompute()
+})
+
+onBeforeUnmount(() => {
+  runId += 1
+  const loaded = pdfLoaded.value
+  pdfLoaded.value = null
+  pdfDocument.value = null
+  if (loaded) void destroyPdf(loaded).catch(() => undefined)
 })
 </script>
 
@@ -188,16 +232,39 @@ watch(minEqualTokens, () => {
           </div>
         </section>
 
-        <section class="diff-shell">
-          <div class="diff-head">
-            <span>XML 文本</span>
-            <span>PDF 文本</span>
+        <section class="workspace">
+          <div class="pane">
+            <header class="pane-head">
+              <span class="pane-title">PDF</span>
+              <span class="pane-meta">
+                {{ pdfFile?.name }} · {{ pdfLoaded?.pageCount ?? 0 }} 页
+              </span>
+            </header>
+            <div class="pane-body pdf-body">
+              <PdfViewer
+                v-if="pdfDocument"
+                :key="pdfRevision"
+                :document="pdfDocument"
+                :highlights="pdfHighlights"
+                :show-mismatch-red="showMismatchRed"
+                :only-differences="onlyDifferences"
+              />
+            </div>
           </div>
-          <DiffBlocks
-            :blocks="result.blocks"
-            :show-mismatch-red="showMismatchRed"
-            :only-differences="onlyDifferences"
-          />
+
+          <div class="pane">
+            <header class="pane-head">
+              <span class="pane-title">XML</span>
+              <span class="pane-meta">{{ xmlFile?.name }}</span>
+            </header>
+            <div class="pane-body xml-body">
+              <XmlTextPane
+                :blocks="result.blocks"
+                :show-mismatch-red="showMismatchRed"
+                :only-differences="onlyDifferences"
+              />
+            </div>
+          </div>
         </section>
       </template>
 
@@ -222,7 +289,7 @@ watch(minEqualTokens, () => {
   gap: 24px;
   align-items: end;
   justify-content: space-between;
-  padding: 40px 32px 28px;
+  padding: 32px 32px 22px;
   border-bottom: 1px solid var(--ui-line);
 }
 
@@ -242,27 +309,27 @@ watch(minEqualTokens, () => {
 h1 {
   margin: 0;
   font-family: var(--ui-font-display);
-  font-size: clamp(32px, 4vw, 48px);
+  font-size: clamp(30px, 4vw, 44px);
   font-weight: normal;
   line-height: 1.1;
 }
 
 .lede {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   color: var(--ui-muted);
   font-size: 15px;
   line-height: 1.6;
 }
 
 .main {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 28px 32px 64px;
+  padding: 22px 32px 48px;
 }
 
 .setup {
   display: grid;
-  gap: 18px;
+  gap: 14px;
 }
 
 .uploads {
@@ -282,11 +349,11 @@ h1 {
 .summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px 40px;
+  gap: 20px 40px;
   align-items: end;
   justify-content: space-between;
-  margin-top: 28px;
-  padding: 20px 0;
+  margin-top: 20px;
+  padding: 16px 0;
   border-top: 1px solid var(--ui-line);
   border-bottom: 1px solid var(--ui-line);
 }
@@ -294,17 +361,17 @@ h1 {
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 28px;
+  gap: 24px;
 }
 
 .stat {
   display: grid;
-  gap: 4px;
+  gap: 3px;
 }
 
 .stat-value {
   font-family: var(--ui-font-meta);
-  font-size: 24px;
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -320,7 +387,7 @@ h1 {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 28px;
+  gap: 16px 24px;
   align-items: center;
 }
 
@@ -337,43 +404,87 @@ h1 {
   line-height: 1.4;
 }
 
-.diff-shell {
-  margin-top: 24px;
-}
-
-.diff-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--ui-line-strong);
+  gap: 16px;
+  height: clamp(560px, 70vh, 1100px);
+  margin-top: 20px;
+}
+
+.pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-bg);
+}
+
+.pane-head {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-line);
   background: var(--ui-bg);
   color: var(--ui-muted);
   font-family: var(--ui-font-meta);
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.pane-title {
+  color: var(--ui-fg);
+}
+
+.pane-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pdf-body {
+  padding: 16px;
+  background: color-mix(in srgb, var(--ui-fg) 4%, var(--ui-bg));
+}
+
+.xml-body {
+  padding: 20px 24px;
 }
 
 @media (max-width: 820px) {
   .topbar {
     align-items: start;
-    padding: 28px 20px 22px;
+    padding: 24px 20px 18px;
   }
 
   .main {
-    padding: 22px 20px 48px;
+    padding: 18px 20px 40px;
   }
 
   .uploads {
     grid-template-columns: 1fr;
   }
 
-  .diff-head {
+  .workspace {
     grid-template-columns: 1fr;
-    gap: 4px;
+    height: auto;
+  }
+
+  .pane {
+    max-height: 72vh;
   }
 }
 </style>

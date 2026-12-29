@@ -13,10 +13,11 @@ Guidance for coding agents working in this repository.
 ## Layout
 
 - `src/lib/xml.ts` extracts readable text from JATS or generic XML and drops MathML.
-- `src/lib/pdf-layout.ts` turns pdf.js text items into lines and removes repeated headers and footers.
-- `src/lib/pdf.ts` wraps `pdfjs-dist`.
+- `src/lib/pdf-layout.ts` turns pdf.js text items into lines, removes repeated headers and footers, and keeps source rects for highlights.
+- `src/lib/pdf.ts` loads a PDF once and keeps the pdf.js document for rendering.
+- `src/lib/pdf-highlights.ts` maps matched and mismatched PDF tokens to merged highlight rects.
 - `src/lib/tokenize.ts` and `src/lib/align.ts` normalize tokens and align the two documents, skipping unmatched regions.
-- `src/App.vue` owns file inputs, parsing state, and controls. `src/components/DiffBlocks.vue` renders aligned blocks.
+- `src/App.vue` owns file inputs, parsing state, and controls. `src/components/PdfViewer.vue` and `PdfPage.vue` render PDF pages lazily with highlight overlays. `src/components/XmlTextPane.vue` renders the XML side.
 - Pure logic tests live beside the source as `*.test.ts`.
 
 <!-- froq-ui -->

@@ -1,10 +1,16 @@
 import { diffArrays } from 'diff'
 import { tokenize, type Token } from './tokenize.ts'
 
+export type AlignKind = 'equal' | 'mismatch'
+
 export interface AlignBlock {
-  kind: 'equal' | 'mismatch'
+  kind: AlignKind
   xmlText: string
   pdfText: string
+  xmlStart: number
+  xmlEnd: number
+  pdfStart: number
+  pdfEnd: number
   xmlTokens: number
   pdfTokens: number
   matchedTokens: number
@@ -23,6 +29,8 @@ export interface AlignStats {
 export interface AlignResult {
   blocks: AlignBlock[]
   stats: AlignStats
+  xmlTokenKinds: AlignKind[]
+  pdfTokenKinds: AlignKind[]
 }
 
 export interface AlignOptions {
@@ -111,13 +119,34 @@ export function alignTexts(
     cleaned.push({ ...block, kind })
   }
 
+  const xmlTokenKinds: AlignKind[] = Array.from(
+    { length: xmlTokens.length },
+    () => 'mismatch' as const,
+  )
+  const pdfTokenKinds: AlignKind[] = Array.from(
+    { length: pdfTokens.length },
+    () => 'mismatch' as const,
+  )
+
   const blocks: AlignBlock[] = cleaned.map(block => {
     const xmlCount = block.xmlEnd - block.xmlStart
     const pdfCount = block.pdfEnd - block.pdfStart
+    if (block.kind === 'equal') {
+      for (let index = block.xmlStart; index < block.xmlEnd; index += 1) {
+        xmlTokenKinds[index] = 'equal'
+      }
+      for (let index = block.pdfStart; index < block.pdfEnd; index += 1) {
+        pdfTokenKinds[index] = 'equal'
+      }
+    }
     return {
       kind: block.kind,
       xmlText: sliceText(xmlText, xmlTokens, block.xmlStart, block.xmlEnd),
       pdfText: sliceText(pdfText, pdfTokens, block.pdfStart, block.pdfEnd),
+      xmlStart: block.xmlStart,
+      xmlEnd: block.xmlEnd,
+      pdfStart: block.pdfStart,
+      pdfEnd: block.pdfEnd,
       xmlTokens: xmlCount,
       pdfTokens: pdfCount,
       matchedTokens: block.kind === 'equal' ? xmlCount : 0,
@@ -136,5 +165,5 @@ export function alignTexts(
     totalBlocks: blocks.length,
   }
 
-  return { blocks, stats }
+  return { blocks, stats, xmlTokenKinds, pdfTokenKinds }
 }
