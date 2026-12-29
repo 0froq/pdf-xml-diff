@@ -1,0 +1,35 @@
+{
+  "name": "docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "catalog:prod",
+    "@fontsource-variable/geist-mono": "catalog:prod",
+    "@fontsource/instrument-serif": "catalog:prod",
+    "@froq/og-covers-layer": "catalog:",
+    "@froq/ui": "workspace:*",
+    "@nuxt/content": "catalog:prod",
+    "@nuxtjs/i18n": "catalog:prod",
+    "vue": "catalog:prod"
+  },
+  "devDependencies": {
+    "@nuxt/devtools": "^4.4.0",
+    "@nuxt/devtools-kit": "^4.4.0",
+    "@nuxt/kit": "catalog:prod",
+    "@x18n/devtools": "catalog:dev",
+    "devframe": "^1.6.0",
+    "devframe-ui-annotator": "github:0froq/devframe-ui-annotator",
+    "nuxtseo-devtools-host": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vue-tsc": "catalog:dev"
+  },
+  "peerDependencies": {
+    "nuxt": "catalog:prod"
+  }
+}
