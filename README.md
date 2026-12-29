@@ -1,8 +1,10 @@
 # pdf-xml-diff
 
-Compare the text of a PDF and its JATS XML, skipping regions that do not match
-(such as formulas) and resuming at the next consistent text. Matched text is
-highlighted green. Unmatched text can be shown in red.
+Compare the text of a PDF and its JATS XML. Formulas and other regions that
+cannot be matched are skipped, and the alignment resumes at the next consistent
+text. Matched text is highlighted green. Unmatched text can be shown in red.
+
+Both files are parsed in the browser. Nothing is uploaded to a server.
 
 ## Development
 
@@ -12,4 +14,14 @@ pnpm dev
 ```
 
 `pnpm check` runs lint, format check, and typecheck. `pnpm test` runs the
-alignment tests.
+alignment tests. `pnpm build` writes the static app to `dist/`.
+
+## How matching works
+
+- XML text is extracted without MathML or TeX formula content.
+- PDF text is rebuilt from pdf.js text items. Repeated running headers, footers,
+  and page numbers are removed.
+- Both texts are tokenized and normalized (case, ligatures, accents, hyphens).
+- A word-level diff aligns the streams. Equal runs shorter than the configured
+  minimum are folded into the surrounding mismatch, so small accidental matches
+  inside a formula do not break the surrounding text into noise.
