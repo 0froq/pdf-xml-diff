@@ -26,5 +26,6 @@ alignment tests. `pnpm build` writes the static app to `dist/`.
   minimum are folded into the surrounding mismatch, so small accidental matches
   inside a formula do not break the surrounding text into noise.
 - The left pane renders the PDF pages with pdf.js and overlays matched and
-  mismatched token highlights. The right pane renders the XML text with the same
+  mismatched token highlights. The right pane renders the JATS XML as a formatted
+  article page, including tables, references, and native MathML, with the same
   colors. PDF pages render lazily as they enter the scroll area.

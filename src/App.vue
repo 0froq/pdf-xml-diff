@@ -3,11 +3,12 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Alert, Badge, Checkbox, EmptyState, FileUpload, Slider, Spinner } from '@froq/ui'
 import PdfViewer from './components/PdfViewer.vue'
-import XmlTextPane from './components/XmlTextPane.vue'
+import XmlPage from './components/XmlPage.vue'
 import { alignTexts, type AlignResult } from './lib/align.ts'
 import { buildPdfHighlights } from './lib/pdf-highlights.ts'
 import { destroyPdf, loadPdf, type LoadedPdf } from './lib/pdf.ts'
-import { extractXmlText } from './lib/xml.ts'
+import { extractXmlTextFromTree } from './lib/xml.ts'
+import { parseXml, type XmlElement } from './lib/xml-tree.ts'
 
 const pdfFile = ref<File | null>(null)
 const xmlFile = ref<File | null>(null)
@@ -19,6 +20,7 @@ const pdfText = ref('')
 const pdfLoaded = shallowRef<LoadedPdf | null>(null)
 const pdfDocument = shallowRef<PDFDocumentProxy | null>(null)
 const pdfRevision = ref(0)
+const xmlRoot = shallowRef<XmlElement | null>(null)
 const showMismatchRed = ref(true)
 const onlyDifferences = ref(false)
 const minEqualTokens = ref(3)
@@ -74,6 +76,7 @@ async function run(): Promise<void> {
 
   if (!pdf || !xml) {
     await clearPdf()
+    xmlRoot.value = null
     result.value = null
     loading.value = false
     error.value = ''
@@ -88,7 +91,8 @@ async function run(): Promise<void> {
     const [pdfBuffer, xmlSource] = await Promise.all([pdf.arrayBuffer(), xml.text()])
     if (id !== runId) return
 
-    const extractedXml = extractXmlText(xmlSource)
+    const root = parseXml(xmlSource)
+    const extractedXml = extractXmlTextFromTree(root)
     const loaded = await loadPdf(pdfBuffer)
     if (id !== runId) {
       await destroyPdf(loaded)
@@ -107,6 +111,7 @@ async function run(): Promise<void> {
     xmlText.value = extractedXml
     pdfText.value = loaded.text
     result.value = aligned
+    xmlRoot.value = root
     pdfLoaded.value = loaded
     pdfDocument.value = loaded.document
     pdfRevision.value += 1
@@ -118,6 +123,7 @@ async function run(): Promise<void> {
   } catch (cause) {
     if (id !== runId) return
     result.value = null
+    xmlRoot.value = null
     error.value = cause instanceof Error ? cause.message : String(cause)
     await clearPdf()
   } finally {
@@ -145,7 +151,8 @@ onBeforeUnmount(() => {
         <p class="eyebrow">pdf-xml-diff</p>
         <h1>PDF 与 XML 文本对照</h1>
         <p class="lede">
-          公式和无法匹配的片段会被跳过，后续一致文本继续对齐。绿色表示一致，红色表示不一致。
+          公式和无法匹配的片段会被跳过，后续一致文本继续对齐。左侧渲染 PDF 页面，右侧渲染 XML
+          页面，绿色表示一致，红色表示不一致。
         </p>
       </div>
       <Badge tone="accent">本地解析</Badge>
@@ -258,8 +265,10 @@ onBeforeUnmount(() => {
               <span class="pane-meta">{{ xmlFile?.name }}</span>
             </header>
             <div class="pane-body xml-body">
-              <XmlTextPane
-                :blocks="result.blocks"
+              <XmlPage
+                v-if="xmlRoot"
+                :root="xmlRoot"
+                :token-kinds="result.xmlTokenKinds"
                 :show-mismatch-red="showMismatchRed"
                 :only-differences="onlyDifferences"
               />
@@ -461,7 +470,8 @@ h1 {
 }
 
 .xml-body {
-  padding: 20px 24px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--ui-fg) 4%, var(--ui-bg));
 }
 
 @media (max-width: 820px) {
