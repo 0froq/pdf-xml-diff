@@ -1,0 +1,42 @@
+{
+  "name": "pdf-xml-diff",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compare PDF and JATS XML text, skipping formulas and other unmatched regions.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vp test",
+    "check": "vp run lint && vp run fmt:check && vp run typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "catalog:prod",
+    "@fontsource-variable/geist-mono": "catalog:prod",
+    "@fontsource/instrument-serif": "catalog:prod",
+    "@froq/ui": "file:vendor/ui",
+    "diff": "catalog:prod",
+    "pdfjs-dist": "catalog:prod",
+    "vue": "catalog:prod"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:dev",
+    "@vitejs/plugin-vue": "catalog:dev",
+    "oxlint-flat-config": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vite-plus": "catalog:dev",
+    "vitest": "catalog:dev",
+    "vue-tsc": "catalog:dev"
+  },
+  "engines": {
+    "node": "^24.21.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@12.11.2"
+}
