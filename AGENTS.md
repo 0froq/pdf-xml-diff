@@ -10,6 +10,7 @@ Guidance for coding agents working in this repository.
 - Vue 3 app. PDF text is extracted in the browser with `pdfjs-dist`.
 - `pnpm check` is the gate: lint, format check, typecheck. `pnpm test` runs the alignment tests. `pnpm build` builds the static app.
 - `pnpm deploy` deploys the static build to Cloudflare with Void at https://compare.froq.me.
+- Pushes to `main` deploy through Cloudflare Workers Builds (GitHub connection). Build command is empty, deploy command is `pnpm exec void deploy --platform cloudflare`, and `NODE_VERSION` is `24.22.1`.
 
 ## Layout
 

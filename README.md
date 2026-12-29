@@ -24,6 +24,11 @@ Production is deployed with Void to https://compare.froq.me:
 pnpm deploy
 ```
 
+Pushing to `main` also triggers a Cloudflare Workers Builds deployment for the
+`pdf-xml-diff` Worker. Workers Builds uses the GitHub connection, with build
+command empty, deploy command `pnpm exec void deploy --platform cloudflare`,
+and `NODE_VERSION=24.22.1`.
+
 ## How matching works
 
 - XML text is extracted without MathML or TeX formula content.
