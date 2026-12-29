@@ -15,7 +15,8 @@
     "fmt:check": "vp fmt --check",
     "typecheck": "vue-tsc --noEmit",
     "test": "vp test",
-    "check": "vp run lint && vp run fmt:check && vp run typecheck"
+    "check": "vp run lint && vp run fmt:check && vp run typecheck",
+    "deploy": "void deploy --platform cloudflare"
   },
   "dependencies": {
     "@fontsource-variable/geist": "catalog:prod",
@@ -33,10 +34,11 @@
     "typescript": "catalog:dev",
     "vite-plus": "catalog:dev",
     "vitest": "catalog:dev",
+    "void": "1.18.1",
     "vue-tsc": "catalog:dev"
   },
   "engines": {
-    "node": "^24.21.0 || >=26.0.0"
+    "node": ">=24.22.0"
   },
   "packageManager": "pnpm@12.11.2"
 }

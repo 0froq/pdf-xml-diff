@@ -4,11 +4,12 @@ Guidance for coding agents working in this repository.
 
 ## Stack
 
-- Node 24.21 pinned in `mise.toml`, pnpm 12.11.2 via `packageManager`.
+- Node 24.22.1 pinned in `mise.toml`, pnpm 12.11.2 via `packageManager`.
 - TypeScript ESM, strict, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, no path aliases, explicit imports with `.ts` extensions.
 - Vite+ (`vp`) for dev, build, lint, format, and test. Vitest 5 for tests.
 - Vue 3 app. PDF text is extracted in the browser with `pdfjs-dist`.
 - `pnpm check` is the gate: lint, format check, typecheck. `pnpm test` runs the alignment tests. `pnpm build` builds the static app.
+- `pnpm deploy` deploys the static build to Cloudflare with Void at https://compare.froq.me.
 
 ## Layout
 

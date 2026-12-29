@@ -16,6 +16,14 @@ pnpm dev
 `pnpm check` runs lint, format check, and typecheck. `pnpm test` runs the
 alignment tests. `pnpm build` writes the static app to `dist/`.
 
+## Deploy
+
+Production is deployed with Void to https://compare.froq.me:
+
+```sh
+pnpm deploy
+```
+
 ## How matching works
 
 - XML text is extracted without MathML or TeX formula content.
